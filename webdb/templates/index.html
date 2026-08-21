@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thaumcraft Aspects Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #020107;
+            min-height: 100vh;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Celestial Background Canvases */
+        #nebula-background,
+        #star-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #nebula-background {
+            z-index: -2;
+        }
+
+        #star-background {
+            z-index: -1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1800px;
+            margin: 20px auto;
+            background: rgba(9, 3, 24, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(58, 10, 97, 0.5), 0 0 60px rgba(100, 23, 160, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(100, 23, 160, 0.3);
+        }
+
+        header {
+            background: linear-gradient(135deg, rgba(24, 5, 45, 0.9) 0%, rgba(58, 10, 97, 0.9) 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 2px solid rgba(100, 23, 160, 0.5);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(100, 23, 160, 0.8), 0 0 40px rgba(100, 23, 160, 0.4);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            color: #cfe8ff;
+        }
+
+        .search-panel {
+            padding: 30px;
+            background: rgba(18, 5, 45, 0.6);
+            border-bottom: 1px solid rgba(100, 23, 160, 0.2);
+        }
+
+        .filter-group {
+            margin-bottom: 24px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-weight: 700;
+            color: #d4e3ff;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            letter-spacing: 0.3px;
+        }
+
+        .filter-group input[type="text"],
+        .filter-group input[type="number"],
+        .filter-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid rgba(100, 23, 160, 0.5);
+            background: rgba(9, 3, 24, 0.8);
+            color: #f0f0f0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s, background 0.3s;
+            line-height: 1.5;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #6417a0;
+            background: rgba(24, 5, 45, 0.8);
+        }
+
+        .filter-group select option {
+            background: #18052d;
+            color: #e2e8f0;
+        }
+
+        .aspect-search-container {
+            width: 100%;
+        }
+
+        .aspect-search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid rgba(100, 23, 160, 0.5);
+            background: rgba(9, 3, 24, 0.8);
+            color: #f0f0f0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s, background 0.3s;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+
+        .aspect-search-input:focus {
+            outline: none;
+            border-color: #6417a0;
+            background: rgba(24, 5, 45, 0.8);
+        }
+
+        .aspect-dropdown {
+            position: relative;
+            left: 0;
+            right: 0;
+            margin-top: 8px;
+            background: rgba(9, 3, 24, 0.95);
+            border: 2px solid rgba(100, 23, 160, 0.5);
+            border-radius: 6px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            box-shadow: 0 8px 32px rgba(100, 23, 160, 0.3);
+        }
+
+        .aspect-dropdown.active {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .aspect-dropdown-inner {
+            padding: 8px;
+        }
+
+        .aspect-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .selected-aspects-bar {
+            display: block;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(24, 5, 45, 0.7) 0%, rgba(23, 20, 92, 0.6) 100%);
+            border: 2px solid rgba(100, 23, 160, 0.5);
+            border-radius: 6px;
+            margin-bottom: 0;
+            min-height: 50px;
+            position: relative;
+        }
+
+        .selected-aspects-bar .aspect-search-container {
+            margin-top: 10px;
+        }
+
+        .selected-aspects-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .selected-aspect-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #6417a0 0%, #3a0a61 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid rgba(207, 232, 255, 0.2);
+        }
+
+        .selected-aspect-pill:hover {
+            background: linear-gradient(135deg, #7520b8 0%, #4c0d75 100%);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(100, 23, 160, 0.6);
+        }
+
+        .selected-aspect-pill .remove-icon {
+            font-size: 1.2em;
+            line-height: 1;
+        }
+
+        .aspect-checkbox {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 12px;
+            background: rgba(24, 5, 45, 0.5);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+            border: 1px solid rgba(100, 23, 160, 0.2);
+            width: fit-content;
+        }
+
+        .aspect-checkbox.pinned {
+            background: rgba(100, 23, 160, 0.3);
+            border: 1px solid rgba(100, 23, 160, 0.6);
+            order: -1;
+        }
+
+        .aspect-checkbox.hidden {
+            display: none;
+        }
+
+        .aspect-checkbox:hover {
+            background: rgba(58, 10, 97, 0.6);
+            border-color: rgba(100, 23, 160, 0.5);
+        }
+
+        .aspect-checkbox input {
+            margin-right: 8px;
+            cursor: pointer;
+            pointer-events: none;
+            accent-color: #6417a0;
+        }
+
+        .aspect-checkbox label {
+            cursor: pointer;
+            font-size: 0.9em;
+            color: #cfe8ff;
+            flex: 1;
+            pointer-events: none;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .sort-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .sort-stack-info {
+            font-size: 0.85em;
+            color: #718096;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .sort-stack-display {
+            display: none;
+            padding: 10px;
+            background: #edf2f7;
+            border-radius: 4px;
+            margin-top: 8px;
+            font-size: 0.85em;
+        }
+
+        .sort-stack-display.active {
+            display: block;
+        }
+
+        .sort-stack-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #4a5568;
+        }
+
+        .sort-stack-arrow {
+            color: #a0aec0;
+            margin: 0 5px;
+        }
+
+        .reverse-sort-btn {
+            padding: 10px 20px;
+            background: #edf2f7;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95em;
+            font-weight: 600;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .reverse-sort-btn:hover {
+            background: #e2e8f0;
+            border-color: #cbd5e0;
+        }
+
+        .reverse-sort-btn.active {
+            background: #5a67d8;
+            color: white;
+            border-color: #5a67d8;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6417a0 0%, #3a0a61 100%);
+            color: white;
+            flex: 1;
+            border: 1px solid rgba(100, 23, 160, 0.5);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 25px rgba(100, 23, 160, 0.6), 0 0 30px rgba(100, 23, 160, 0.3);
+            background: linear-gradient(135deg, #7520b8 0%, #4c0d75 100%);
+        }
+
+        .btn-secondary {
+            background: rgba(24, 5, 45, 0.6);
+            color: #cfe8ff;
+            border: 1px solid rgba(100, 23, 160, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(58, 10, 97, 0.7);
+            border-color: rgba(100, 23, 160, 0.5);
+        }
+
+        .results-panel {
+            padding: 30px;
+            background: rgba(9, 3, 24, 0.4);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(100, 23, 160, 0.3);
+        }
+
+        .results-count {
+            font-size: 1.2em;
+            color: #cfe8ff;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #cfe8ff;
+            font-size: 1.1em;
+        }
+
+        .results-grid {
+            display: block;
+            overflow-x: auto;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 24px;
+            padding: 20px;
+            background: rgba(24, 5, 45, 0.4);
+            border-radius: 8px;
+            border: 1px solid rgba(100, 23, 160, 0.3);
+        }
+
+        .pagination-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #6417a0 0%, #3a0a61 100%);
+            color: white;
+            border: 1px solid rgba(100, 23, 160, 0.5);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+
+        .pagination-btn-small {
+            padding: 6px 12px;
+            background: linear-gradient(135deg, #6417a0 0%, #3a0a61 100%);
+            color: white;
+            border: 1px solid rgba(100, 23, 160, 0.5);
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 0.85em;
+        }
+
+        .pagination-btn-small:hover:not(:disabled) {
+            background: linear-gradient(135deg, #7520b8 0%, #4c0d75 100%);
+            transform: translateY(-1px);
+        }
+
+        .pagination-btn-small:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(100, 23, 160, 0.5);
+            background: linear-gradient(135deg, #7520b8 0%, #4c0d75 100%);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            font-weight: 700;
+            color: #cfe8ff;
+            padding: 0 15px;
+            font-size: 1.05em;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: rgba(9, 3, 24, 0.7);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(100, 23, 160, 0.3);
+        }
+
+        .results-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .results-table th {
+            background: linear-gradient(135deg, #3a0a61 0%, #6417a0 100%);
+            color: white;
+            padding: 18px 15px;
+            text-align: left;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: background 0.2s;
+            border-bottom: 2px solid rgba(100, 23, 160, 0.5);
+            font-size: 0.95em;
+            letter-spacing: 0.3px;
+        }
+
+        .results-table th:hover {
+            background: linear-gradient(135deg, #4c0d75 0%, #7520b8 100%);
+        }
+
+        .results-table th.sortable {
+            padding-right: 40px;
+        }
+
+        .sort-indicator {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+        }
+
+        .sort-indicator .sort-arrow {
+            font-size: 1.1em;
+            color: #cfe8ff;
+        }
+
+        .results-table th.active-sort {
+            background: linear-gradient(135deg, #5b21b6 0%, #8b31d8 100%);
+            box-shadow: 0 0 20px rgba(100, 23, 160, 0.5);
+        }
+
+        .results-table td {
+            padding: 16px 15px;
+            border-bottom: 1px solid rgba(100, 23, 160, 0.2);
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .results-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .results-table tbody tr:hover {
+            background: rgba(58, 10, 97, 0.4);
+        }
+
+        .results-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .item-name-cell {
+            font-weight: 700;
+            color: #d4e3ff;
+            font-size: 1.05em;
+        }
+
+        .mod-badge {
+            display: inline-block;
+            background: rgba(24, 5, 45, 0.8);
+            color: #cfe8ff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 700;
+            border: 1px solid rgba(100, 23, 160, 0.4);
+        }
+
+        .aspects-cell {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-width: 250px;
+        }
+
+        .aspect-badge-small {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(24, 5, 45, 0.6);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            border: 1px solid rgba(100, 23, 160, 0.3);
+            gap: 6px;
+        }
+
+        .aspect-badge-small .aspect-name {
+            font-weight: 700;
+            color: #e8f0ff;
+            margin-right: 4px;
+        }
+
+        .aspect-badge-small .aspect-amount {
+            background: linear-gradient(135deg, #6417a0 0%, #3a0a61 100%);
+            color: white;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            font-weight: 700;
+        }
+
+        .number-cell {
+            text-align: center;
+            font-weight: 700;
+            color: #d4e3ff;
+            font-size: 1.05em;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #cfe8ff;
+        }
+
+        .no-results-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.6;
+        }
+
+        .no-results-text {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: #cfe8ff;
+        }
+
+        .no-results p {
+            color: rgba(207, 232, 255, 0.7);
+        }
+
+        @media (max-width: 768px) {
+            .aspect-selector {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Celestial Background -->
+    <canvas id="nebula-background"></canvas>
+    <canvas id="star-background"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>Thaumcraft Aspects Search</h1>
+            <p class="subtitle">Search through 11,512 items and 70 aspects</p>
+        </header>
+
+        <div class="search-panel">
+            <div class="filter-group">
+                <label>Search Item Name or Mod (@modid)</label>
+                <input type="text" id="searchText" placeholder="e.g., Diamond, Stone @minecraft, @Thaumcraft...">
+            </div>
+
+            <div class="filter-group">
+                <label>Filter by Aspects</label>
+                
+                <!-- Selected Aspects Display Bar with embedded picker -->
+                <div class="selected-aspects-bar" id="selectedAspectsBar">
+                    <div class="selected-aspects-list" id="selectedAspectsList">
+                        <!-- Selected aspects will appear here as pills -->
+                    </div>
+                    
+                    <!-- Aspect Search Input -->
+                    <div class="aspect-search-container">
+                        <input 
+                            type="text" 
+                            id="aspectSearchInput" 
+                            class="aspect-search-input"
+                            placeholder="Click to select aspects..."
+                            autocomplete="off"
+                        >
+                        
+                        <!-- Dropdown Aspect List -->
+                        <div class="aspect-dropdown" id="aspectDropdown">
+                            <div class="aspect-dropdown-inner" id="aspectSelector">
+                                <!-- Aspects will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="search()">Search</button>
+                <button class="btn-secondary" onclick="clearFilters()">Clear Filters</button>
+            </div>
+        </div>
+
+        <div class="results-panel">
+            <div class="results-header">
+                <div class="results-count" id="resultsCount">Ready to search</div>
+            </div>
+            <div id="resultsContainer">
+                <div class="no-results">
+                    <div class="no-results-text">Use the filters above to search for items</div>
+                    <p>Select aspects, set aspect counts, or search by name to get started</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allResults = [];  // Store all results for pagination
+        let currentPage = 1;
+        let itemsPerPage = 100;
+        let currentSort = { field: null, direction: 'ASC' };  // Single sort field with stable sort
+
+        // Load aspects and mods on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAspects();
+            
+            // Setup aspect search input
+            const aspectSearchInput = document.getElementById('aspectSearchInput');
+            const aspectDropdown = document.getElementById('aspectDropdown');
+            
+            // Show dropdown when input is focused
+            aspectSearchInput.addEventListener('focus', function() {
+                aspectDropdown.classList.add('active');
+            });
+            
+            // Filter aspects as user types
+            aspectSearchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const aspectCheckboxes = document.querySelectorAll('.aspect-checkbox');
+                
+                aspectCheckboxes.forEach(checkbox => {
+                    const aspectName = checkbox.querySelector('label').textContent.toLowerCase();
+                    if (aspectName.includes(searchTerm)) {
+                        checkbox.classList.remove('hidden');
+                    } else {
+                        checkbox.classList.add('hidden');
+                    }
+                });
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!aspectSearchInput.contains(e.target) && !aspectDropdown.contains(e.target)) {
+                    aspectDropdown.classList.remove('active');
+                }
+            });
+            
+            // Listen for checkbox changes to update selected aspects display
+            document.addEventListener('change', function(e) {
+                if (e.target.type === 'checkbox' && e.target.id.startsWith('aspect_')) {
+                    updateSelectedAspectsDisplay();
+                    updateAspectPinning();
+                }
+            });
+        });
+
+        function sortByColumn(field) {
+            // If clicking same column, toggle direction. Otherwise, use default direction and preserve current order
+            if (currentSort.field === field) {
+                currentSort.direction = currentSort.direction === 'ASC' ? 'DESC' : 'ASC';
+            } else {
+                currentSort.field = field;
+                currentSort.direction = field === 'total_aspects' ? 'DESC' : 'ASC';
+            }
+            
+            // Sort all results with stable sort (preserve order for equal values)
+            sortResults();
+            currentPage = 1;  // Reset to first page
+            displayCurrentPage();
+        }
+
+        function updateSelectedAspectsDisplay() {
+            const selectedAspects = Array.from(document.querySelectorAll('#aspectSelector input:checked'))
+                .map(input => input.value);
+            
+            const list = document.getElementById('selectedAspectsList');
+            
+            if (selectedAspects.length > 0) {
+                list.innerHTML = selectedAspects.map(aspect => `
+                    <div class="selected-aspect-pill" onclick="removeAspect('${aspect}')">
+                        <span>${aspect}</span>
+                        <span class="remove-icon">×</span>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '';
+            }
+        }
+
+        function updateAspectPinning() {
+            const selectedAspects = Array.from(document.querySelectorAll('#aspectSelector input:checked'))
+                .map(input => input.value);
+            
+            document.querySelectorAll('.aspect-checkbox').forEach(checkbox => {
+                const aspectValue = checkbox.querySelector('input').value;
+                if (selectedAspects.includes(aspectValue)) {
+                    checkbox.classList.add('pinned');
+                } else {
+                    checkbox.classList.remove('pinned');
+                }
+            });
+        }
+
+        function removeAspect(aspectName) {
+            const checkbox = document.getElementById('aspect_' + aspectName);
+            if (checkbox) {
+                checkbox.checked = false;
+                updateSelectedAspectsDisplay();
+                updateAspectPinning();
+            }
+        }
+
+        function toggleAspectCheckbox(checkboxId) {
+            const checkbox = document.getElementById(checkboxId);
+            checkbox.checked = !checkbox.checked;
+            updateSelectedAspectsDisplay();
+            updateAspectPinning();
+        }
+
+        async function loadAspects() {
+            try {
+                const response = await fetch('/api/aspects');
+                const aspects = await response.json();
+                
+                const container = document.getElementById('aspectSelector');
+                container.innerHTML = aspects.map(aspect => `
+                    <div class="aspect-checkbox" onclick="toggleAspectCheckbox('aspect_${aspect}')">
+                        <input type="checkbox" id="aspect_${aspect}" value="${aspect}">
+                        <label for="aspect_${aspect}">${aspect}</label>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading aspects:', error);
+            }
+        }
+
+        async function loadMods() {
+            try {
+                const response = await fetch('/api/mods');
+                const mods = await response.json();
+                
+                const select = document.getElementById('modFilter');
+                mods.forEach(mod => {
+                    const option = document.createElement('option');
+                    option.value = mod;
+                    option.textContent = mod;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading mods:', error);
+            }
+        }
+
+        async function search() {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            // Show loading state
+            resultsContainer.innerHTML = '<div class="loading">Searching...</div>';
+            resultsCount.textContent = 'Searching...';
+            
+            // Build query parameters
+            const params = new URLSearchParams();
+            
+            const searchText = document.getElementById('searchText').value;
+            if (searchText) {
+                // Parse @modid syntax
+                const modMatch = searchText.match(/@(\w+)/);
+                if (modMatch) {
+                    const modId = modMatch[1];
+                    const itemName = searchText.replace(/@\w+/g, '').trim();
+                    
+                    if (modId) params.append('mod_id', modId);
+                    if (itemName) params.append('search_text', itemName);
+                } else {
+                    params.append('search_text', searchText);
+                }
+            }
+            
+            // Get selected aspects
+            const selectedAspects = Array.from(document.querySelectorAll('#aspectSelector input:checked'))
+                .map(input => input.value);
+            selectedAspects.forEach(aspect => params.append('aspects', aspect));
+            
+            try {
+                const response = await fetch(`/api/search?${params.toString()}`);
+                const data = await response.json();
+                
+                allResults = data.results;
+                currentPage = 1;
+                currentSort = { field: null, direction: 'ASC' };
+                displayCurrentPage();
+            } catch (error) {
+                console.error('Error searching:', error);
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon"></div>
+                        <div class="no-results-text">Error loading results</div>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+                resultsCount.textContent = 'Error';
+            }
+        }
+
+        function sortResults() {
+            if (!currentSort.field) return;
+            
+            const field = currentSort.field;
+            const direction = currentSort.direction;
+            const multiplier = direction === 'ASC' ? 1 : -1;
+            
+            // Stable sort - preserve original order for equal values
+            allResults.sort((a, b) => {
+                let aVal, bVal;
+                
+                if (field === 'name') {
+                    aVal = a.display_name.toLowerCase();
+                    bVal = b.display_name.toLowerCase();
+                } else if (field === 'mod_id') {
+                    aVal = a.mod_id.toLowerCase();
+                    bVal = b.mod_id.toLowerCase();
+                } else if (field === 'total_aspects') {
+                    aVal = a.aspect_count;
+                    bVal = b.aspect_count;
+                } else if (field === 'total_amount') {
+                    aVal = a.total_amount;
+                    bVal = b.total_amount;
+                }
+                
+                if (aVal < bVal) return -1 * multiplier;
+                if (aVal > bVal) return 1 * multiplier;
+                return 0;  // Equal values maintain their original order (stable sort)
+            });
+        }
+
+        function displayCurrentPage() {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            if (allResults.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-text">No items found</div>
+                        <p>Try adjusting your filters or search criteria</p>
+                    </div>
+                `;
+                resultsCount.textContent = 'Found 0 items';
+                return;
+            }
+            
+            const totalPages = Math.ceil(allResults.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, allResults.length);
+            const pageResults = allResults.slice(startIndex, endIndex);
+            
+            // Update count with pagination info
+            resultsCount.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+                    <span>Found ${allResults.length} items • Page ${currentPage} of ${totalPages}</span>
+                    ${totalPages > 1 ? `
+                        <div style="display: flex; gap: 8px;">
+                            <button class="pagination-btn-small" onclick="goToPage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
+                            <button class="pagination-btn-small" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Prev</button>
+                            <button class="pagination-btn-small" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+                            <button class="pagination-btn-small" onclick="goToPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>Last</button>
+                        </div>
+                    ` : ''}
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <label style="font-size: 0.9em; font-weight: 600;">Per page:</label>
+                        <select id="itemsPerPageSelect" onchange="changeItemsPerPage(this.value)" style="padding: 6px 10px; border: 2px solid rgba(100, 23, 160, 0.5); background: rgba(9, 3, 24, 0.8); color: #f0f0f0; border-radius: 4px; font-weight: 600; cursor: pointer;">
+                            <option value="20" ${itemsPerPage === 20 ? 'selected' : ''}>20</option>
+                            <option value="50" ${itemsPerPage === 50 ? 'selected' : ''}>50</option>
+                            <option value="100" ${itemsPerPage === 100 ? 'selected' : ''}>100</option>
+                            <option value="250" ${itemsPerPage === 250 ? 'selected' : ''}>250</option>
+                            <option value="1000" ${itemsPerPage === 1000 ? 'selected' : ''}>1000</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+            
+            // Helper function to get sort indicator for a column
+            function getSortIndicator(field) {
+                if (currentSort.field !== field) return '';
+                const arrow = currentSort.direction === 'DESC' ? '▼' : '▲';
+                return `<span class="sort-indicator"><span class="sort-arrow">${arrow}</span></span>`;
+            }
+            
+            // Helper function to get active class for sorted columns
+            function getActiveClass(field) {
+                return currentSort.field === field ? 'active-sort' : '';
+            }
+            
+            resultsContainer.innerHTML = `
+                <div class="results-grid">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable ${getActiveClass('mod_id')}" onclick="sortByColumn('mod_id')">
+                                    Mod
+                                    ${getSortIndicator('mod_id')}
+                                </th>
+                                <th class="sortable ${getActiveClass('name')}" onclick="sortByColumn('name')">
+                                    Item Name
+                                    ${getSortIndicator('name')}
+                                </th>
+                                <th>Aspects</th>
+                                <th class="sortable ${getActiveClass('total_aspects')}" onclick="sortByColumn('total_aspects')">
+                                    # Aspects
+                                    ${getSortIndicator('total_aspects')}
+                                </th>
+                                <th class="sortable ${getActiveClass('total_amount')}" onclick="sortByColumn('total_amount')">
+                                    Total Amount
+                                    ${getSortIndicator('total_amount')}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pageResults.map(item => `
+                                <tr>
+                                    <td><span class="mod-badge">${escapeHtml(item.mod_id)}</span></td>
+                                    <td class="item-name-cell">${escapeHtml(item.display_name)}</td>
+                                    <td>
+                                        <div class="aspects-cell">
+                                            ${Object.entries(item.aspects).map(([aspect, amount]) => `
+                                                <span class="aspect-badge-small">
+                                                    <span class="aspect-name">${escapeHtml(aspect)}</span>
+                                                    <span class="aspect-amount">${amount}</span>
+                                                </span>
+                                            `).join('')}
+                                        </div>
+                                    </td>
+                                    <td class="number-cell">${item.aspect_count}</td>
+                                    <td class="number-cell">${item.total_amount}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ${totalPages > 1 ? `
+                    <div class="pagination">
+                        <button class="pagination-btn" onclick="goToPage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
+                        <button class="pagination-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+                        <span class="pagination-info">Page ${currentPage} of ${totalPages}</span>
+                        <button class="pagination-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+                        <button class="pagination-btn" onclick="goToPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>Last</button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil(allResults.length / itemsPerPage);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            displayCurrentPage();
+        }
+
+        function changeItemsPerPage(newValue) {
+            itemsPerPage = parseInt(newValue);
+            currentPage = 1;  // Reset to first page when changing items per page
+            displayCurrentPage();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchText').value = '';
+            document.getElementById('aspectSearchInput').value = '';
+            
+            allResults = [];
+            currentPage = 1;
+            currentSort = { field: null, direction: 'ASC' };
+            
+            document.querySelectorAll('#aspectSelector input:checked').forEach(input => {
+                input.checked = false;
+            });
+            
+            // Show all aspects again
+            document.querySelectorAll('.aspect-checkbox').forEach(checkbox => {
+                checkbox.classList.remove('hidden', 'pinned');
+            });
+            
+            updateSelectedAspectsDisplay();
+            
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="no-results">
+                    <div class="no-results-text">Use the filters above to search for items</div>
+                    <p>Select aspects, set aspect counts, or search by name to get started</p>
+                </div>
+            `;
+            document.getElementById('resultsCount').textContent = 'Ready to search';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById('searchText').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                search();
+            }
+        });
+    </script>
+
+    <!-- Celestial Background Implementation -->
+    <script id="nebula-fragment" type="x-shader/x-fragment">
+        precision mediump float;
+        uniform float uTime;
+        uniform vec2 uResolution;
+
+        // Simplex 2D noise
+        vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
+
+        float snoise(vec2 v){
+            const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                               -0.577350269189626, 0.024390243902439);
+            vec2 i  = floor(v + dot(v, C.yy) );
+            vec2 x0 = v -   i + dot(i, C.xx);
+            vec2 i1;
+            i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+            vec4 x12 = x0.xyxy + C.xxzz;
+            x12.xy -= i1;
+            i = mod(i, 289.0);
+            vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 ))
+            + i.x + vec3(0.0, i1.x, 1.0 ));
+            vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy),
+                dot(x12.zw,x12.zw)), 0.0);
+            m = m*m ;
+            m = m*m ;
+            vec3 x = 2.0 * fract(p * C.www) - 1.0;
+            vec3 h = abs(x) - 0.5;
+            vec3 ox = floor(x + 0.5);
+            vec3 a0 = x - ox;
+            m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h );
+            vec3 g;
+            g.x  = a0.x  * x0.x  + h.x  * x0.y;
+            g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+            return 130.0 * dot(m, g);
+        }
+
+        // Fractal Brownian Motion
+        float fbm(vec2 p) {
+            float value = 0.0;
+            float amplitude = 0.5;
+            float frequency = 1.0;
+            for(int i = 0; i < 5; i++) {
+                value += amplitude * snoise(p * frequency);
+                frequency *= 2.0;
+                amplitude *= 0.5;
+            }
+            return value;
+        }
+
+        void main() {
+            vec2 uv = gl_FragCoord.xy / uResolution.xy;
+            vec2 p = (uv - 0.5) * 2.0;
+            p.x *= uResolution.x / uResolution.y;
+
+            // Very slow time evolution
+            float t = uTime * 0.006;
+
+            // Domain distortion
+            vec2 q = vec2(fbm(p + t * 0.3), fbm(p + vec2(1.7, 9.2) + t * 0.25));
+            p += q * 0.3;
+
+            // Multiple scales of noise
+            float n1 = fbm(p * 0.8 + t * 0.1);
+            float n2 = fbm(p * 1.5 + t * 0.15);
+            float n3 = fbm(p * 3.0 + t * 0.2);
+
+            // Combine noise layers
+            float density = n1 * 0.6 + n2 * 0.3 + n3 * 0.1;
+
+            // Add radial cloud pockets (distorted)
+            vec2 center1 = vec2(0.3, -0.4);
+            vec2 center2 = vec2(-0.5, 0.6);
+            float dist1 = length(p - center1) + n1 * 0.3;
+            float dist2 = length(p - center2) + n2 * 0.3;
+            
+            float radial = smoothstep(1.5, 0.3, dist1) * 0.5 + smoothstep(1.8, 0.4, dist2) * 0.4;
+            density += radial;
+
+            // Remap density to create dark areas
+            density = smoothstep(0.3, 0.8, density);
+            density = pow(density, 2.0);
+
+            // Color palette
+            vec3 deepSpace = vec3(0.035, 0.012, 0.11);   // #090318
+            vec3 darkViolet = vec3(0.094, 0.020, 0.176); // #18052D
+            vec3 violet = vec3(0.227, 0.039, 0.380);     // #3A0A61
+            vec3 brightPurple = vec3(0.392, 0.090, 0.627); // #6417A0
+            vec3 blueViolet = vec3(0.090, 0.078, 0.361);  // #17145C
+
+            // Mix colors based on density
+            vec3 color = mix(deepSpace, darkViolet, density * 0.5);
+            color = mix(color, violet, density * 0.7);
+            color = mix(color, blueViolet, pow(density, 3.0) * 0.4);
+            
+            // Add highlights
+            float highlight = pow(density, 4.0);
+            color += brightPurple * highlight * 0.3;
+
+            // Vignette
+            float vignette = smoothstep(1.2, 0.3, length(uv - 0.5));
+            color *= vignette * 0.7 + 0.3;
+
+            gl_FragColor = vec4(color, 1.0);
+        }
+    </script>
+
+    <script>
+        // Celestial Background Implementation
+        (function() {
+            // Check for reduced motion preference
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // Nebula Canvas Setup
+            const nebulaCanvas = document.getElementById('nebula-background');
+            const gl = nebulaCanvas.getContext('webgl') || nebulaCanvas.getContext('experimental-webgl');
+
+            if (!gl) {
+                console.warn('WebGL not supported, skipping nebula background');
+                return;
+            }
+
+            let time = 0;
+
+            // Simple vertex shader (fullscreen quad)
+            const vertexShaderSource = `
+                attribute vec2 aPosition;
+                void main() {
+                    gl_Position = vec4(aPosition, 0.0, 1.0);
+                }
+            `;
+
+            const fragmentShaderSource = document.getElementById('nebula-fragment').textContent;
+
+            function createShader(gl, type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+                    gl.deleteShader(shader);
+                    return null;
+                }
+                return shader;
+            }
+
+            const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+            const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+            const program = gl.createProgram();
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, fragmentShader);
+            gl.linkProgram(program);
+
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error('Program link error:', gl.getProgramInfoLog(program));
+                return;
+            }
+
+            gl.useProgram(program);
+
+            // Fullscreen quad
+            const positions = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+            const aPosition = gl.getAttribLocation(program, 'aPosition');
+            gl.enableVertexAttribArray(aPosition);
+            gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+
+            const uTime = gl.getUniformLocation(program, 'uTime');
+            const uResolution = gl.getUniformLocation(program, 'uResolution');
+
+            function resizeNebula() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                nebulaCanvas.width = window.innerWidth * dpr;
+                nebulaCanvas.height = window.innerHeight * dpr;
+                nebulaCanvas.style.width = window.innerWidth + 'px';
+                nebulaCanvas.style.height = window.innerHeight + 'px';
+                gl.viewport(0, 0, nebulaCanvas.width, nebulaCanvas.height);
+            }
+
+            function renderNebula() {
+                if (!prefersReducedMotion) {
+                    time += 0.016;
+                }
+                gl.uniform1f(uTime, time);
+                gl.uniform2f(uResolution, nebulaCanvas.width, nebulaCanvas.height);
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                requestAnimationFrame(renderNebula);
+            }
+
+            resizeNebula();
+            window.addEventListener('resize', resizeNebula);
+            renderNebula();
+
+            // Star Canvas Setup
+            const starCanvas = document.getElementById('star-background');
+            const ctx = starCanvas.getContext('2d');
+
+            let stars = [];
+
+            function resizeStars() {
+                starCanvas.width = window.innerWidth;
+                starCanvas.height = window.innerHeight;
+                generateStars();
+            }
+
+            function generateStars() {
+                const area = starCanvas.width * starCanvas.height;
+                const count = Math.min(Math.max(Math.floor(area / 8000), 150), 400);
+                
+                stars = [];
+                for (let i = 0; i < count; i++) {
+                    const brightness = Math.random();
+                    let size, alpha;
+                    
+                    if (brightness > 0.97) {
+                        // Bright stars (2-3%)
+                        size = 1.5 + Math.random() * 1;
+                        alpha = 0.8 + Math.random() * 0.2;
+                    } else if (brightness > 0.88) {
+                        // Medium stars (8-10%)
+                        size = 1.0 + Math.random() * 0.5;
+                        alpha = 0.5 + Math.random() * 0.3;
+                    } else {
+                        // Dim stars (87-90%)
+                        size = 0.5 + Math.random() * 0.5;
+                        alpha = 0.2 + Math.random() * 0.3;
+                    }
+
+                    stars.push({
+                        x: Math.random() * starCanvas.width,
+                        y: Math.random() * starCanvas.height,
+                        size: size,
+                        baseAlpha: alpha,
+                        alpha: alpha,
+                        twinkleSpeed: 0.001 + Math.random() * 0.002,
+                        twinklePhase: Math.random() * Math.PI * 2,
+                        shouldTwinkle: Math.random() < 0.05 // Only 5% twinkle
+                    });
+                }
+            }
+
+            function renderStars() {
+                ctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+
+                const currentTime = time;
+
+                stars.forEach(star => {
+                    if (star.shouldTwinkle && !prefersReducedMotion) {
+                        const twinkle = Math.sin(currentTime * star.twinkleSpeed + star.twinklePhase);
+                        star.alpha = star.baseAlpha + twinkle * 0.15;
+                    } else {
+                        star.alpha = star.baseAlpha;
+                    }
+
+                    ctx.beginPath();
+                    
+                    // Draw star
+                    if (star.size > 1.2) {
+                        // Bright stars get a subtle glow
+                        const gradient = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, star.size * 2);
+                        gradient.addColorStop(0, `rgba(207, 232, 255, ${star.alpha})`);
+                        gradient.addColorStop(0.5, `rgba(207, 232, 255, ${star.alpha * 0.3})`);
+                        gradient.addColorStop(1, 'rgba(207, 232, 255, 0)');
+                        ctx.fillStyle = gradient;
+                        ctx.arc(star.x, star.y, star.size * 2, 0, Math.PI * 2);
+                    } else {
+                        ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    }
+                    
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(renderStars);
+            }
+
+            resizeStars();
+            window.addEventListener('resize', resizeStars);
+            renderStars();
+        })();
+    </script>
+</body>
+</html>

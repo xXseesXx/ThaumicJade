@@ -1,0 +1,23 @@
+[
+  {
+    "modid": "ThaumcraftResearchTweaks",
+    "name": "Thaumcraft Research Tweaks",
+    "description": "Makes thaumcraft research table ui resizable, adjusts sorting and allows 10x at a time aspect combination",
+    "version": "1.4.0",
+    "mcversion": "1.7.10",
+    "url": "",
+    "updateUrl": "",
+    "authorList": [
+      "Telan",
+      "Think"
+    ],
+    "credits": "TimeConqueror, GTNH pack devs, Azanor",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": [
+      "Forgelin", 
+      "Thaumcraft", 
+      "SpongeMixins"
+    ]
+  }
+]

@@ -34,5 +34,31 @@
  * For more details, see https://docs.gradle.org/8.0.1/userguide/java_library_plugin.html#sec:java_library_configurations_graph
  */
 dependencies {
-    //runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.7.69-GTNH:dev")
+    // Thaumcraft - required for Thaumcraft API and integration
+    api('thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev')
+    
+    // Thaumcraft Research Tweaks - GTNH research GUI modifications (dev testing)
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:thaumcraft-research-tweaks:1.4.0:dev')
+    
+    // Baubles - for accessing bauble slots (goggles of revealing)
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:Baubles-Expanded:2.2.21-GTNH:dev')
+    
+    // GTNH NotEnoughItems (NEI) - for tooltip integration (compileOnly for API, runtime for testing)
+    compileOnly('com.github.GTNewHorizons:NotEnoughItems:2.8.93-GTNH:dev')
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:NotEnoughItems:2.8.93-GTNH:dev')
+    
+    // GTNH Waila - for tooltip integration (compileOnly for API, runtimeOnlyNonPublishable for dev testing)
+    compileOnly('com.github.GTNewHorizons:waila:1.9.0:dev')
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:waila:1.9.0:dev')
+    
+    // AspectRecipeIndex - for dev testing with Thaumcraft NEI integration (compileOnly for API, runtime for testing)
+    compileOnly('com.github.GTNewHorizons:AspectRecipeIndex:1.1.3:dev')
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:AspectRecipeIndex:1.1.3:dev')
+    
+    // SQLite JDBC driver for aspect database export - bundled in jar
+    shadowImplementation('org.xerial:sqlite-jdbc:3.42.0.0')
+    
+    // Tinkers Construct - for material and tool part export (compileOnly for API, runtime for testing)
+    compileOnly('com.github.GTNewHorizons:TinkersConstruct:1.14.102-GTNH:dev')
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:TinkersConstruct:1.14.102-GTNH:dev')
 }

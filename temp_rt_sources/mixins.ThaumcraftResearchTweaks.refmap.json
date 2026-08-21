@@ -1,0 +1,14 @@
+{
+  "mappings": {
+    "elan/tweaks/thaumcraft/research/frontend/integration/table/mixin/TableBlockMixin": {
+      "onBlockActivated": "Lthaumcraft/common/blocks/BlockTable;func_149727_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/player/EntityPlayer;IFFF)Z"
+    }
+  },
+  "data": {
+    "searge": {
+      "elan/tweaks/thaumcraft/research/frontend/integration/table/mixin/TableBlockMixin": {
+        "onBlockActivated": "Lthaumcraft/common/blocks/BlockTable;func_149727_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/player/EntityPlayer;IFFF)Z"
+      }
+    }
+  }
+}
